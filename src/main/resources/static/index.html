@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copart AI Knowledge Chatbot</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #202938;
+        }
+
+        .header {
+            background: #142b4a;
+            color: white;
+            padding: 20px 7%;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 23px;
+        }
+
+        .header p {
+            margin: 7px 0 0;
+            color: #d5dfed;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 0 18px;
+        }
+
+        .chat-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+            overflow: hidden;
+        }
+
+        .chat-heading {
+            padding: 18px 22px;
+            border-bottom: 1px solid #e8ebf0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-heading h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 7px;
+            padding: 10px 15px;
+            font-size: 14px;
+        }
+
+        .clear-button {
+            background: #eef1f6;
+            color: #34445c;
+        }
+
+        .messages {
+            min-height: 350px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 22px;
+        }
+
+        .welcome {
+            text-align: center;
+            color: #68758a;
+            padding: 75px 10px;
+            line-height: 1.7;
+        }
+
+        .message {
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .bubble {
+            max-width: 85%;
+            padding: 13px 16px;
+            border-radius: 10px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .user .bubble {
+            background: #173b68;
+            color: white;
+        }
+
+        .assistant .bubble {
+            background: #f0f3f8;
+            color: #263449;
+        }
+
+        .sources {
+            margin-top: 7px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .usage {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .input-area {
+            padding: 18px 22px;
+            border-top: 1px solid #e8ebf0;
+            display: flex;
+            gap: 10px;
+        }
+
+        #question {
+            flex: 1;
+            padding: 13px;
+            border: 1px solid #cbd3df;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #question:focus {
+            border-color: #245b96;
+        }
+
+        .send-button {
+            background: #173b68;
+            color: white;
+            min-width: 85px;
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 0 22px 15px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 18px auto;
+            }
+
+            .bubble {
+                max-width: 95%;
+            }
+
+            .input-area {
+                padding: 13px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="header">
+    <h1>Copart AI Knowledge Chatbot</h1>
+    <p>AI-powered employee knowledge assistant</p>
+</header>
+
+<main class="container">
+    <section class="chat-card">
+
+        <div class="chat-heading">
+            <h2>Chat Assistant</h2>
+            <button class="clear-button" onclick="clearChat()">
+                Clear Conversation
+            </button>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="welcome" id="welcome">
+                <h3>Welcome!</h3>
+                <p>Ask questions about employee policies, benefits, leave, travel and IT support.</p>
+            </div>
+        </div>
+
+        <div class="status" id="status">
+            Ready to answer your questions.
+        </div>
+
+        <form class="input-area" id="chatForm">
+            <input
+                    type="text"
+                    id="question"
+                    placeholder="Type your question here..."
+                    autocomplete="off"
+                    required
+            >
+            <button type="submit" class="send-button" id="sendButton">
+                Send
+            </button>
+        </form>
+
+    </section>
+</main>
+
+<script>
+    let conversationId = null;
+
+    const form = document.getElementById("chatForm");
+    const questionInput = document.getElementById("question");
+    const messages = document.getElementById("messages");
+    const statusText = document.getElementById("status");
+    const sendButton = document.getElementById("sendButton");
+
+    function addMessage(role, content, sources = [], usage = null) {
+        const welcome = document.getElementById("welcome");
+
+        if (welcome) {
+            welcome.remove();
+        }
+
+        const messageDiv = document.createElement("div");
+        messageDiv.className = "message " + role;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = content;
+
+        messageDiv.appendChild(bubble);
+
+        if (sources.length > 0) {
+            const sourceDiv = document.createElement("div");
+            sourceDiv.className = "sources";
+            sourceDiv.textContent = "Sources: " + sources.join(", ");
+            messageDiv.appendChild(sourceDiv);
+        }
+
+        if (usage) {
+            const usageDiv = document.createElement("div");
+            usageDiv.className = "usage";
+            usageDiv.textContent =
+                "Tokens: " + usage.totalTokens +
+                " | Estimated cost: $" +
+                Number(usage.estimatedCostUSD).toFixed(6);
+
+            messageDiv.appendChild(usageDiv);
+        }
+
+        messages.appendChild(messageDiv);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const question = questionInput.value.trim();
+
+        if (!question) {
+            return;
+        }
+
+        addMessage("user", question);
+        questionInput.value = "";
+        sendButton.disabled = true;
+        statusText.textContent = "Thinking...";
+
+        try {
+            const response = await fetch("/api/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    question: question,
+                    conversationId: conversationId
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to process your request.");
+            }
+
+            conversationId = data.conversationId;
+
+            addMessage(
+                "assistant",
+                data.answer,
+                data.sources || [],
+                data.usage || null
+            );
+
+            statusText.textContent = "Response received.";
+
+        } catch (error) {
+            addMessage("assistant", "Error: " + error.message);
+            statusText.textContent = "Something went wrong.";
+        } finally {
+            sendButton.disabled = false;
+            questionInput.focus();
+        }
+    });
+
+    async function clearChat() {
+        if (conversationId) {
+            try {
+                const response = await fetch(
+                    "/api/conversations/" + conversationId,
+                    { method: "DELETE" }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Could not clear the conversation.");
+                }
+            } catch (error) {
+                statusText.textContent = error.message;
+                return;
+            }
+        }
+
+        conversationId = null;
+        messages.innerHTML = `
+            <div class="welcome" id="welcome">
+                <h3>Welcome!</h3>
+                <p>Ask questions about employee policies, benefits, leave, travel and IT support.</p>
+            </div>
+        `;
+
+        statusText.textContent = "Conversation cleared.";
+        questionInput.focus();
+    }
+</script>
+
+</body>
+</html>
